@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>סולמות וחבלים</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            direction: rtl;
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #F8BBD9 0%, #E91E63 50%, #AD1457 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .game-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .board {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 5px;
+            margin: 20px 0;
+            max-width: 800px;
+            margin: 20px auto;
+        }
+        
+        .cell {
+            width: 60px;
+            height: 60px;
+            border: 2px solid #fff;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            flex-direction: column;
+        }
+        
+        .player-piece {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+        }
+        
+        .cell.task { background: rgba(100,149,237,0.8); }
+        .cell.current { box-shadow: 0 0 20px #fff; transform: scale(1.1); }
+        .cell.ladder { background: linear-gradient(45deg, #4CAF50, #8BC34A); }
+        .cell.snake { background: linear-gradient(45deg, #F44336, #FF5722); }
+        .cell.special { background: linear-gradient(45deg, #FF9800, #FFC107); }
+        
+        .dice {
+            width: 80px;
+            height: 80px;
+            border: 3px solid #fff;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: bold;
+            margin: 20px auto;
+            background: rgba(255,255,255,0.2);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .dice:hover { transform: scale(1.1); }
+        
+        .dice.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .button {
+            background: rgba(0,123,255,0.8);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .button:hover { background: rgba(0,86,179,0.9); transform: translateY(-2px); }
+        
+
+        
+        .player-info {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        
+        #numPlayers {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: none;
+            font-size: 16px;
+            margin: 10px;
+            background: rgba(255,255,255,0.9);
+            color: #333;
+        }
+        
+        .player-name-input {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: none;
+            font-size: 14px;
+            margin: 5px;
+            background: rgba(255,255,255,0.9);
+            color: #333;
+            width: 120px;
+        }
+        
+        .content-display {
+            background: linear-gradient(135deg, #FCE4EC, #F8BBD9);
+            color: #880E4F;
+            padding: 35px;
+            border-radius: 20px;
+            margin: 25px 0;
+            min-height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 600;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 style="font-size: 2.5em; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-bottom: 30px;">🎲 סולמות וחבלים 💥</h1>
+        
+        <div class="player-info">
+            <div id="playerSelection">
+                <h3>בחר מספר שחקנים:</h3>
+                <select id="numPlayers" onchange="setupPlayers()">
+                    <option value="1">שחקן אחד</option>
+                    <option value="2">2 שחקנים</option>
+                    <option value="3">3 שחקנים</option>
+                    <option value="4">4 שחקנים</option>
+                </select>
+                <div id="playerNames" style="margin-top: 15px;"></div>
+            </div>
+            <div id="gameInfo" style="display:none;">
+                <h3>תור של: <span id="currentPlayer">1</span></h3>
+                <div id="playersStatus"></div>
+            </div>
+        </div>
+        
+        <div class="dice" id="dice" onclick="rollDice()">🎲</div>
+        
+        <div class="board" id="board"></div>
+        
+        <div class="content-display" id="contentDisplay">
+            בחר מספר שחקנים ולחץ על הקוביה כדי להתחיל!
+        </div>
+        
+        <button class="button" onclick="resetGame()">משחק חדש</button>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        let gameData = {
+            1: {content: "מתחילים!!! רובין על הלוח", type: "special"},
+            2: {content: "איפה שאלתיאל???", type: "task"},
+            3: {content: "ח.נ...", type: "task"},
+            4: {content: "זכרת להגיד תודה להורים? התקדם 2 צעד", type: "ladder", move: 2},
+            5: {content: "אפשר שתי לבן? מי אמר? חזור צעד", type: "snake", move: -1},
+            6: {content: "זה ח - ד - ש - !", type: "task"},
+            7: {content: "זה ח - ד - ש - !", type: "task"},
+            8: {content: "שימי מזמין אותך ללילשישי מפנק! התקדם 3 צעדים", type: "ladder", move: 3},
+            9: {content: "כאן זה הבית שתמיד פתוח לכולם", type: "task"},
+            10: {content: "תודה להורים אמרת? התקדם צעד!", type: "ladder", move: 1},
+            11: {content: "אין זכרונות מתוקים כמו הבר - מצוה מחכים כבר לשל ארי!", type: "task"},
+            12: {content: "למה, למה לא חגגתם יומולדת לרחלי? רד שורה :(", type: "snake", move: -10},
+            13: {content: "דושי!!:)", type: "task"},
+            14: {content: "אבא מזמין אותך לטיסה קפוץ על רגל אחת בתור הבא", type: "special"},
+            15: {content: "טראמפ - אפרים נשיא ארה\"ב זה רעיון מושל- ם!", type: "task"},
+            16: {content: "התקדם שתיים לנהרדעא 18 - בית שמש", type: "ladder", move: 2},
+            17: {content: "ג'", type: "task"},
+            18: {content: "בן 18 לחופה בקרוב אצל גיטי", type: "task"},
+            19: {content: "עד לפה הגעת ? כל הכבוד.... לבנתיים רד שורה", type: "snake", move: -10},
+            20: {content: "התקדם צעד לכוון בעל - הנחמות", type: "ladder", move: 1},
+            21: {content: "תן הצעה לפתרון צביאיק ! ! !", type: "task"},
+            22: {content: "היום יומולדת כולם לשיר למי? למנחם!!!", type: "task"},
+            23: {content: "למי יש יומולדת בחודש שבט? ועכשיו יומולדת חצי?? התקדם שורה!!!", type: "ladder", move: 10},
+            24: {content: "באיזה עיר היה הכי הרבה חתונות? חזור 4 צעד", type: "snake", move: -4},
+            25: {content: "פנק את אבא בכוס זירו קר והתקדם כמה שאבא יגיד", type: "special"},
+            26: {content: "?", type: "task"},
+            27: {content: "ג''", type: "task"},
+            28: {content: "00-ינו", type: "task"},
+            29: {content: "גג", type: "task"},
+            30: {content: "אופס!!! התעצבנת? חזור 3 צעד", type: "snake", move: -3},
+            31: {content: "נא לדפוק על הארון! כאן ועכשיו", type: "task"},
+            32: {content: "יבנה המקדש - נחרב בית המקדש בקש משמוליק לחכות את המנגינה וחזור שורה", type: "snake", move: -10},
+            33: {content: "איפה אהרון? ומה המושג עמלייקים? המתן תור...", type: "snake", move: 0},
+            34: {content: "מי עשה ברית בחודש האחרון?", type: "task"},
+            35: {content: "אצל מי ספרו 100 יום לחתונה! התקדם צעד", type: "ladder", move: 1},
+            36: {content: "לא תואם אפשר לעבוד/להתקדם בלי לחץ? התקדם 2", type: "ladder", move: 2},
+            37: {content: "לא תואם סיפורי ר' שלמה רובין", type: "task"},
+            38: {content: "פנק את אמא בשוקולד שוויצרי ירוק והתקדם צעד", type: "ladder", move: 1},
+            39: {content: "איזה שיר תרצה שנשיר?", type: "task"},
+            40: {content: "תן מילה טובה למשפחה שאין כמוה בעולם התקדם 1 צעד", type: "ladder", move: 1},
+            41: {content: "מה עם שתיה קרה לכולם? טוב לא חשוב. . . עוד מעט", type: "task"},
+            42: {content: "פישל? מי ביקר אותנו? חזור צעד", type: "snake", move: -1},
+            43: {content: "גג", type: "task"},
+            44: {content: "תודה לכל העוזרים והמסייעים למשחק בקש מכולם כפיים לארוע", type: "task"},
+            45: {content: "מגיע לך! התקדם צעד", type: "ladder", move: 1},
+            46: {content: "נ נח נחמ נחמן מאומן!", type: "task"},
+            47: {content: "ברים מזמינים אותך לארוחת ערב   זכית!!!", type: "special"},
+            48: {content: "סתם אחד ריק...", type: "task"},
+            49: {content: "כמעט בסוף...", type: "task"},
+            50: {content: "פופציג הגעת ליעד", type: "special"}
+        };
+        let players = [];
+        let currentPlayerIndex = 0;
+        let numPlayers = 1;
+        let gameStarted = false;
+        let gameEnded = false;
+        let diceEnabled = true;
+        const playerColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'];
+        
+        function setupPlayers() {
+            numPlayers = parseInt(document.getElementById('numPlayers').value);
+            const playerNamesDiv = document.getElementById('playerNames');
+            
+            let html = '<h4>הכנס שמות השחקנים:</h4>';
+            for (let i = 1; i <= numPlayers; i++) {
+                html += `<input type="text" class="player-name-input" id="playerName${i}" placeholder="שחקן ${i}" onchange="updatePlayerNames()">`;
+            }
+            playerNamesDiv.innerHTML = html;
+            
+            updatePlayerNames();
+        }
+        
+        function updatePlayerNames() {
+            players = [];
+            
+            for (let i = 1; i <= numPlayers; i++) {
+                const nameInput = document.getElementById(`playerName${i}`);
+                const playerName = nameInput ? nameInput.value.trim() || `שחקן ${i}` : `שחקן ${i}`;
+                players.push({
+                    id: i,
+                    position: 0,
+                    name: playerName
+                });
+            }
+            
+            currentPlayerIndex = 0;
+            updatePlayersDisplay();
+        }
+        
+        function updatePlayersDisplay() {
+            const statusDiv = document.getElementById('playersStatus');
+            let statusHTML = '';
+            
+            players.forEach((player, index) => {
+                const isCurrentPlayer = index === currentPlayerIndex;
+                const turnText = isCurrentPlayer && diceEnabled ? ' ← צריך לזרוק את הקוביה!' : 
+                                isCurrentPlayer && !diceEnabled ? ' ← ממתין...' : '';
+                statusHTML += `<p style="${isCurrentPlayer ? 'font-weight:bold; color:#ffeb3b; font-size: 18px;' : 'font-size: 16px;'}">
+                    ${player.name}: משבצת ${player.position}
+                    ${turnText}
+                </p>`;
+            });
+            
+            statusDiv.innerHTML = statusHTML;
+            document.getElementById('currentPlayer').textContent = players[currentPlayerIndex].name;
+            updatePlayerPieces();
+        }
+        
+
+        
+        function createBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            
+            for (let i = 1; i <= 50; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.id = `cell-${i}`;
+                cell.textContent = i;
+                
+                if (gameData[i]) {
+                    const data = gameData[i];
+                    cell.classList.add(data.type);
+                    if (data.type === 'ladder') cell.textContent += ' 💖';
+                    else if (data.type === 'snake') cell.textContent += ' 🐍';
+                    else if (data.type === 'special') cell.textContent += ' ⭐';
+                    else cell.textContent += ' 📝';
+                }
+                
+                board.appendChild(cell);
+            }
+        }
+        
+        function rollDice() {
+            if (gameEnded || !diceEnabled) return;
+            
+            if (!gameStarted) {
+                document.getElementById('playerSelection').style.display = 'none';
+                document.getElementById('gameInfo').style.display = 'block';
+                gameStarted = true;
+            }
+            
+            diceEnabled = false;
+            document.getElementById('dice').classList.add('disabled');
+            
+            const dice = Math.floor(Math.random() * 6) + 1;
+            document.getElementById('dice').textContent = dice;
+            
+            setTimeout(() => {
+                movePlayer(dice);
+            }, 500);
+        }
+        
+        function movePlayer(steps) {
+            const currentPlayer = players[currentPlayerIndex];
+            const oldCell = document.getElementById(`cell-${currentPlayer.position}`);
+            if (oldCell) oldCell.classList.remove('current');
+            
+            currentPlayer.position += steps;
+            if (currentPlayer.position > 50) {
+                currentPlayer.position = 50;
+            }
+            
+            const newCell = document.getElementById(`cell-${currentPlayer.position}`);
+            if (newCell) newCell.classList.add('current');
+            
+            displayContent(currentPlayer.position);
+            
+            // Handle special moves
+            if (gameData[currentPlayer.position] && gameData[currentPlayer.position].move) {
+                const moveSteps = gameData[currentPlayer.position].move;
+                setTimeout(() => {
+                    const oldPos = currentPlayer.position;
+                    currentPlayer.position += moveSteps;
+                    if (currentPlayer.position < 0) currentPlayer.position = 0;
+                    if (currentPlayer.position > 50) currentPlayer.position = 50;
+                    
+                    document.getElementById(`cell-${oldPos}`).classList.remove('current');
+                    const newCell = document.getElementById(`cell-${currentPlayer.position}`);
+                    if (newCell) newCell.classList.add('current');
+                    
+                    updatePlayersDisplay();
+                    
+                    if (currentPlayer.position >= 50) {
+                        gameEnded = true;
+                        document.getElementById('contentDisplay').innerHTML = 
+                            `<h2>🎉 מזל טוב ${currentPlayer.name}! זכית במשחק! 🎉</h2>`;
+                        return;
+                    }
+                }, 1500);
+            }
+            
+            if (currentPlayer.position >= 50) {
+                gameEnded = true;
+                document.getElementById('contentDisplay').innerHTML = 
+                    `<h2>🎉 מזל טוב ${currentPlayer.name}! זכית במשחק! 🎉</h2>`;
+                return;
+            }
+            
+            // Skip turn if position 33
+            if (currentPlayer.position === 33) {
+                setTimeout(() => {
+                    currentPlayerIndex = (currentPlayerIndex + 1) % numPlayers;
+                    enableNextTurn();
+                }, 2000);
+            } else {
+                setTimeout(() => {
+                    currentPlayerIndex = (currentPlayerIndex + 1) % numPlayers;
+                    enableNextTurn();
+                }, 2000);
+            }
+        }
+        
+        function enableNextTurn() {
+            diceEnabled = true;
+            document.getElementById('dice').classList.remove('disabled');
+            document.getElementById('dice').textContent = '❓';
+            updatePlayersDisplay();
+        }
+        
+        function updatePlayerPieces() {
+            // Clear all pieces
+            document.querySelectorAll('.player-piece').forEach(piece => piece.remove());
+            
+            // Add pieces for each player
+            players.forEach((player, index) => {
+                if (player.position > 0) {
+                    const cell = document.getElementById(`cell-${player.position}`);
+                    if (cell) {
+                        const piece = document.createElement('div');
+                        piece.className = 'player-piece';
+                        piece.style.backgroundColor = playerColors[index];
+                        piece.textContent = (index + 1);
+                        piece.style.top = `${-8 + (index * 12)}px`;
+                        cell.appendChild(piece);
+                    }
+                }
+            });
+        }
+        
+        function displayContent(position) {
+            const contentDiv = document.getElementById('contentDisplay');
+            
+            if (gameData[position]) {
+                const data = gameData[position];
+                contentDiv.innerHTML = data.content;
+            } else {
+                contentDiv.innerHTML = `משבצת ${position} - המשך לשחק!`;
+            }
+        }
+        
+        function resetGame() {
+            gameStarted = false;
+            gameEnded = false;
+            currentPlayerIndex = 0;
+            
+            const currentCell = document.querySelector('.current');
+            if (currentCell) currentCell.classList.remove('current');
+            
+            document.getElementById('playerSelection').style.display = 'block';
+            document.getElementById('gameInfo').style.display = 'none';
+            document.getElementById('dice').textContent = '🎲';
+            document.getElementById('contentDisplay').innerHTML = 'בחר מספר שחקנים ולחץ על הקוביה כדי להתחיל!';
+            
+            setupPlayers();
+            diceEnabled = true;
+            document.getElementById('dice').classList.remove('disabled');
+            document.getElementById('dice').textContent = '🎲';
+        }
+        
+        // Initialize on page load
+        setupPlayers();
+        createBoard();
+    </script>
+</body>
+</html>
